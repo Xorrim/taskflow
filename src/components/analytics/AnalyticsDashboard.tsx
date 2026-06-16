@@ -22,6 +22,7 @@ import { useAnalytics } from '../../hooks/useAnalytics';
 import { STATUS_LABELS } from '../../utils/labels';
 import { PriorityBadge } from '../ui/PriorityBadge';
 import { priorityScore } from '../../utils/priorityScore';
+import { formatDurationUk } from '../../utils/completionMetrics';
 import { useTaskContext } from '../../context/TaskContext';
 import { StatCard } from './StatCard';
 
@@ -190,6 +191,37 @@ export function AnalyticsDashboard() {
           )}
         </div>
       </div>
+
+      <aside className="analytics-footnote" aria-label="Додаткові метрики">
+        {analytics.completionTime.completedCount > 0 &&
+        analytics.completionTime.averageMs != null ? (
+          <>
+            <span>
+              Середній час виконання:{' '}
+              <strong>{formatDurationUk(analytics.completionTime.averageMs)}</strong>
+              {' · '}
+              {analytics.completionTime.completedCount}{' '}
+              {analytics.completionTime.completedCount === 1
+                ? 'задача'
+                : analytics.completionTime.completedCount < 5
+                  ? 'задачі'
+                  : 'задач'}
+            </span>
+            {analytics.completionTime.byUser.length > 0 && (
+              <span className="analytics-footnote-detail">
+                {analytics.completionTime.byUser
+                  .map(
+                    ({ user, averageMs, count }) =>
+                      `${user.name.split(' ')[0]}: ${formatDurationUk(averageMs)} (${count})`,
+                  )
+                  .join(' · ')}
+              </span>
+            )}
+          </>
+        ) : (
+          <span>Немає виконаних задач для розрахунку часу виконання</span>
+        )}
+      </aside>
     </div>
   );
 }

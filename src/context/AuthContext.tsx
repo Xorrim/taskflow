@@ -2,16 +2,14 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
-import {
-  authenticate,
-  registerUser,
-  type RegisterInput,
-} from '../data/auth';
-import { getAllUsers, getUserById } from '../data/users';
+import { authApi, setApiToken } from '../api';
+import type { RegisterInput } from '../api/types';
+import { getUserById } from '../data/users';
 import type { User } from '../types/task';
 import {
   clearSession,
@@ -29,8 +27,8 @@ interface AuthContextValue {
   allUsers: User[];
   isAuthenticated: boolean;
   isAdmin: boolean;
-  login: (email: string, password: string) => AuthResult;
-  register: (input: RegisterInput) => AuthResult;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  register: (input: RegisterInput) => Promise<AuthResult>;
   logout: () => void;
 }
 
@@ -42,53 +40,70 @@ function resolveUserFromSession(): User | null {
   const resolved = getUserById(session.userId);
   if (!resolved) {
     clearSession();
+    setApiToken(null);
     return null;
   }
+  setApiToken(session.userId);
   return resolved;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(resolveUserFromSession);
-  const [usersTick, setUsersTick] = useState(0);
-
-  const allUsers = useMemo(() => {
-    void usersTick;
-    return getAllUsers();
-  }, [usersTick]);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
 
   const refreshUsers = useCallback(() => {
-    setUsersTick((t) => t + 1);
+    void authApi.getUsers().then(setAllUsers);
   }, []);
 
-  const login = useCallback((email: string, password: string): AuthResult => {
-    if (!email.trim() || !password) {
-      return { ok: false, error: 'Введіть email і пароль' };
-    }
-
-    const authenticated = authenticate(email, password);
-    if (!authenticated) {
-      return { ok: false, error: 'Невірний email або пароль' };
-    }
-
-    saveSession(authenticated.id);
-    setUser(authenticated);
-    return { ok: true };
-  }, []);
-
-  const register = useCallback((input: RegisterInput): AuthResult => {
-    const result = registerUser(input);
-    if (!result.ok) {
-      return { ok: false, error: result.error };
-    }
-
+  useEffect(() => {
     refreshUsers();
-    saveSession(result.user.id);
-    setUser(result.user);
-    return { ok: true };
-  }, [refreshUsers]);
+  }, [refreshUsers, user]);
+
+  const login = useCallback(
+    async (email: string, password: string): Promise<AuthResult> => {
+      if (!email.trim() || !password) {
+        return { ok: false, error: 'Введіть email і пароль' };
+      }
+
+      try {
+        const { user: loggedIn, token } = await authApi.login(email, password);
+        setApiToken(token);
+        saveSession(loggedIn.id);
+        setUser(loggedIn);
+        refreshUsers();
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Помилка входу',
+        };
+      }
+    },
+    [refreshUsers],
+  );
+
+  const register = useCallback(
+    async (input: RegisterInput): Promise<AuthResult> => {
+      try {
+        const { user: registered, token } = await authApi.register(input);
+        setApiToken(token);
+        saveSession(registered.id);
+        setUser(registered);
+        refreshUsers();
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Помилка реєстрації',
+        };
+      }
+    },
+    [refreshUsers],
+  );
 
   const logout = useCallback(() => {
     clearSession();
+    setApiToken(null);
     setUser(null);
   }, []);
 

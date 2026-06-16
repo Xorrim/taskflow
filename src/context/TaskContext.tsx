@@ -2,14 +2,13 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
-import type { Comment, Task, TaskInput, TaskStatus } from '../types/task';
-import { generateId } from '../utils/taskHelpers';
-import { getInitialTasks, resetToSeedTasks, saveTasks } from '../utils/storage';
+import { taskApi } from '../api';
+import type { Task, TaskInput, TaskStatus } from '../types/task';
+import { getInitialTasks } from '../utils/storage';
 
 export type { TaskInput };
 
@@ -28,79 +27,59 @@ const TaskContext = createContext<TaskContextValue | null>(null);
 export function TaskProvider({ children }: { children: ReactNode }) {
   const [tasks, setTasks] = useState<Task[]>(getInitialTasks);
 
-  useEffect(() => {
-    saveTasks(tasks);
-  }, [tasks]);
-
   const createTask = useCallback((input: TaskInput) => {
-    const now = new Date().toISOString();
-    const task: Task = {
-      id: generateId('t'),
-      ...input,
-      comments: [],
-      createdAt: now,
-      updatedAt: now,
-    };
-    setTasks((prev) => [task, ...prev]);
+    void taskApi.create(input).then((task) => {
+      setTasks((prev) => [task, ...prev]);
+    });
   }, []);
 
   const updateTask = useCallback((id: string, input: Partial<TaskInput>) => {
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === id
-          ? { ...t, ...input, updatedAt: new Date().toISOString() }
-          : t,
-      ),
-    );
+    void taskApi.update(id, input).then((updated) => {
+      setTasks((prev) => prev.map((t) => (t.id === id ? updated : t)));
+    });
   }, []);
 
   const deleteTask = useCallback((id: string) => {
-    setTasks((prev) =>
-      prev
-        .filter((t) => t.id !== id)
-        .map((t) => ({
-          ...t,
-          blockedBy: t.blockedBy.filter((b) => b !== id),
-          blocks: t.blocks.filter((b) => b !== id),
-        })),
-    );
+    void taskApi.delete(id).then(() => {
+      setTasks((prev) =>
+        prev
+          .filter((t) => t.id !== id)
+          .map((t) => ({
+            ...t,
+            blockedBy: t.blockedBy.filter((b) => b !== id),
+            blocks: t.blocks.filter((b) => b !== id),
+          })),
+      );
+    });
   }, []);
 
   const moveTask = useCallback((id: string, status: TaskStatus) => {
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === id
-          ? { ...t, status, updatedAt: new Date().toISOString() }
-          : t,
-      ),
-    );
+    void taskApi.move(id, status).then((updated) => {
+      setTasks((prev) => prev.map((t) => (t.id === id ? updated : t)));
+    });
   }, []);
 
   const addComment = useCallback(
     (taskId: string, authorId: string, text: string) => {
-      const comment: Comment = {
-        id: generateId('c'),
-        authorId,
-        text,
-        createdAt: new Date().toISOString(),
-      };
-      setTasks((prev) =>
-        prev.map((t) =>
-          t.id === taskId
-            ? {
-                ...t,
-                comments: [...t.comments, comment],
-                updatedAt: new Date().toISOString(),
-              }
-            : t,
-        ),
-      );
+      void taskApi.addComment(taskId, authorId, text).then((comment) => {
+        setTasks((prev) =>
+          prev.map((t) =>
+            t.id === taskId
+              ? {
+                  ...t,
+                  comments: [...t.comments, comment],
+                  updatedAt: new Date().toISOString(),
+                }
+              : t,
+          ),
+        );
+      });
     },
     [],
   );
 
   const resetTasksToSeed = useCallback(() => {
-    setTasks(resetToSeedTasks());
+    void taskApi.resetToSeed().then(setTasks);
   }, []);
 
   const value = useMemo(

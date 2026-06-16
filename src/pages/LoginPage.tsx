@@ -29,10 +29,10 @@ export function LoginPage() {
     setError('');
   };
 
-  const handleLogin = (e: FormEvent) => {
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    const result = login(email, password);
+    const result = await login(email, password);
     if (result.ok) {
       navigate(from, { replace: true });
     } else {
@@ -40,7 +40,7 @@ export function LoginPage() {
     }
   };
 
-  const handleRegister = (e: FormEvent) => {
+  const handleRegister = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -49,7 +49,7 @@ export function LoginPage() {
       return;
     }
 
-    const result = register({ name, email, password });
+    const result = await register({ name, email, password });
     if (result.ok) {
       navigate(from, { replace: true });
     } else {

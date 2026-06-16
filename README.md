@@ -19,6 +19,41 @@ npm install
 npm run dev
 ```
 
+## REST API (опційно)
+
+За замовчуванням додаток працює **як раніше** (локальний адаптер + localStorage).
+
+Щоб увімкнути справжній HTTP:
+
+```bash
+# Термінал 1 — API (Node.js + Express)
+cd server && npm install && npm run dev
+
+# Термінал 2 — frontend
+# У .env: VITE_USE_HTTP_API=true
+npm run dev
+```
+
+Або з кореня: `npm run dev:api` + `npm run dev`.
+
+### Endpoints
+
+| Метод | Шлях | Опис |
+|-------|------|------|
+| GET | `/api/health` | Перевірка сервера |
+| POST | `/api/auth/register` | Реєстрація |
+| POST | `/api/auth/login` | Вхід |
+| GET | `/api/users` | Список користувачів |
+| GET | `/api/tasks` | Усі задачі |
+| POST | `/api/tasks` | Створити |
+| PATCH | `/api/tasks/:id` | Оновити |
+| DELETE | `/api/tasks/:id` | Видалити |
+| POST | `/api/tasks/:id/move` | Змінити статус |
+| POST | `/api/tasks/:id/comments` | Коментар |
+| POST | `/api/tasks/reset` | Скинути demo (admin) |
+
+Шар API у frontend: `src/api/` (`httpClient`, `taskApi`, `authApi`).
+
 ## Структура
 
 ```
@@ -58,3 +93,66 @@ Labels: `low` (0–25), `medium` (26–50), `high` (51–75), `critical` (76–1
 - **Перший** зареєстрований користувач отримує роль **admin**, наступні — **member**.
 
 Без входу доступні лише `/login`. Паролі в localStorage — лише для прототипу, не для production.
+
+## Деплой на GitHub Pages
+
+Проєкт уже налаштований під адресу:
+
+**`https://ВАШ_ЛОГІН.github.io/taskflow/`**
+
+(якщо репозиторій називається інакше — змініть `VITE_BASE_PATH` у `.github/workflows/deploy-pages.yml` і `vite.config.ts`).
+
+### Крок 1. Репозиторій на GitHub
+
+```bash
+cd taskflow
+git init
+git add .
+git commit -m "TaskFlow: initial commit"
+git branch -M main
+git remote add origin https://github.com/ВАШ_ЛОГІН/taskflow.git
+git push -u origin main
+```
+
+### Крок 2. Увімкнути GitHub Pages
+
+1. GitHub → репозиторій **taskflow** → **Settings** → **Pages**
+2. **Build and deployment** → Source: **GitHub Actions**
+3. Після push у гілку `main` запуститься workflow **Deploy GitHub Pages**
+
+Статус: вкладка **Actions** → зелена галочка → у **Pages** з’явиться URL.
+
+### Крок 3. Локальна перевірка перед деплоєм
+
+```bash
+npm run build
+npm run preview
+```
+
+Відкрийте **`http://localhost:4173/taskflow/`** (з `/taskflow/` в кінці).
+
+### Важливо
+
+| Тема | Пояснення |
+|------|-----------|
+| **Backend** | На GitHub Pages працює лише **статичний frontend**. API (`server/`) не деплоїться — дані в **localStorage** браузера. |
+| **Інша назва репо** | У workflow змініть `VITE_BASE_PATH: /назва-репо/` |
+| **Сайт user.github.io** (без назви репо) | `VITE_BASE_PATH=/` і `pathSegmentsToKeep = 0` у `public/404.html` |
+| **Маршрути** | `/backlog`, `/analytics` — через `404.html` + React Router `basename` |
+
+### Ручний деплой (без Actions)
+
+```bash
+npm install -D gh-pages
+```
+
+У `package.json`:
+
+```json
+"homepage": "https://ВАШ_ЛОГІН.github.io/taskflow",
+"scripts": {
+  "deploy": "npm run build && gh-pages -d dist"
+}
+```
+
+Потім: `npm run deploy` → Settings → Pages → Source: **Deploy from branch** → `gh-pages`.

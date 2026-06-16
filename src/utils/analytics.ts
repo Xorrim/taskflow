@@ -1,5 +1,9 @@
 import { isBefore, parseISO, startOfDay } from 'date-fns';
 import type { Task, User } from '../types/task';
+import {
+  computeCompletionTimeMetrics,
+  type CompletionTimeMetrics,
+} from './completionMetrics';
 import { priorityScore } from './priorityScore';
 
 export interface AnalyticsSnapshot {
@@ -9,6 +13,7 @@ export interface AnalyticsSnapshot {
   overdueTasks: Task[];
   userProductivity: { user: User; done: number; inProgress: number; total: number }[];
   averagePriorityScore: number;
+  completionTime: CompletionTimeMetrics;
 }
 
 export function computeAnalytics(tasks: Task[], users: User[]): AnalyticsSnapshot {
@@ -68,5 +73,6 @@ export function computeAnalytics(tasks: Task[], users: User[]): AnalyticsSnapsho
     overdueTasks,
     userProductivity,
     averagePriorityScore,
+    completionTime: computeCompletionTimeMetrics(tasks, users),
   };
 }

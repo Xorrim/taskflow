@@ -667,6 +667,31 @@ textarea {
   margin: 0;
 }
 
+.analytics-footnote {
+  margin-top: 0.25rem;
+  padding: 0.65rem 0.85rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.analytics-footnote strong {
+  font-weight: 600;
+  color: var(--text);
+  opacity: 0.9;
+}
+
+.analytics-footnote-detail {
+  display: block;
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px dashed var(--border);
+  font-size: 0.68rem;
+  opacity: 0.75;
+}
+
 .overdue-date {
   color: var(--danger);
   font-size: 0.8rem;
