@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TaskFlow — Керування задачами</title>
+    <script type="text/javascript">
+      (function (l) {
+        if (l.search[1] === '/') {
+          var decoded = l.search
+            .slice(1)
+            .split('&')
+            .map(function (s) {
+              return s.replace(/~and~/g, '&');
+            })
+            .join('?');
+          window.history.replaceState(
+            null,
+            null,
+            l.pathname.slice(0, -1) + decoded.replace(/^\?/, '?') + l.hash,
+          );
+        }
+      })(window.location);
+    </script>
+    <script>
+      (function () {
+        var t = localStorage.getItem('taskflow_theme_v1');
+        document.documentElement.setAttribute(
+          'data-theme',
+          t === 'light' ? 'light' : 'dark',
+        );
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/taskflow/assets/index-C18kr0aJ.js"></script>
+    <link rel="stylesheet" crossorigin href="/taskflow/assets/index-BjMkYuHu.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
